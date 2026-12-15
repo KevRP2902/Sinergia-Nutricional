@@ -1,6 +1,6 @@
 
 
-const CACHE = "sinergia-nutricional-v5";
+const CACHE = "sinergia-nutricional-v5.1";
 
 const ARCHIVOS = [
   "./",
