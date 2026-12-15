@@ -18,11 +18,15 @@
     [/^avocado[s]?,/i, [
       ["Unidad mediana (estimada)", 150]
     ]],
-    [/^coffee,.*(brewed|prepared)/i, [
-      ["Taza pequeña", 150],
-      ["Taza estándar", 240],
-      ["Taza grande", 300]
-    ]],
+
+[/^coffee.*(brewed|prepared)/i, [
+  ["Taza pequeña (150 ml)", 150],
+  ["Taza estándar (240 ml)", 240],
+  ["Taza grande (300 ml)", 300],
+  ["Vaso mediano (250 ml)", 250],
+  ["Vaso grande (350 ml)", 350]
+]], 
+    
     [/tuna.*canned.*drained/i, [
       ["Lata escurrida (ver etiqueta)", 120]
     ]],
@@ -43,13 +47,33 @@
       ["Unidad mediana", 182],
       ["Unidad grande", 223]
     ]],
-    [/^milk,.*fluid/i, [
-      ["Taza", 244],
-      ["Vaso (estimado)", 206]
-    ]],
-    [/^oats,.*(raw|dry)/i, [
-      ["Media taza de avena seca", 40]
-    ]],
+    
+[/^milk,.*fluid/i, [
+  ["Vaso pequeño (150 ml)", 154.5],
+  ["Taza estándar (240 ml)", 247.2],
+  ["Vaso mediano (250 ml)", 257.5],
+  ["Vaso grande (350 ml)", 360.5],
+  ["Medio litro (500 ml)", 515],
+  ["Un litro (1000 ml)", 1030]
+]],
+    
+[/^salt,.*(table|iodized)/i, [
+  ["1 cucharadita rasa", 6],
+  ["1/2 cucharadita", 3],
+  ["1/4 cucharadita", 1.5],
+  ["1/8 cucharadita", 0.75],
+  ["Pizca (estimada)", 0.3]
+]],
+     
+[/^(oats|oatmeal).*(raw|dry|uncooked)/i, [
+  ["Cucharada rasa", 5],
+  ["Cucharada llena", 8],
+  ["Cucharada colmada", 11],
+  ["Cuarto de taza", 20],
+  ["Media taza", 40],
+  ["Taza completa", 80]
+]],
+    
     [/^bread,.*(white|whole)/i, [
       ["Rebanada (estimada)", 28]
     ]],
