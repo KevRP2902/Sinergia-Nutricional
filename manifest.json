@@ -1,0 +1,22 @@
+
+{
+  "id": "./",
+  "name": "Sinergia Nutricional",
+  "short_name": "Sinergia",
+  "description": "Seguimiento de macro y micronutrientes",
+  "lang": "es",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eff5f1",
+  "theme_color": "#145c45",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
