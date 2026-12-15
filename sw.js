@@ -1,11 +1,12 @@
 
-const CACHE = "sinergia-nutricional-v3";
+const CACHE = "sinergia-nutricional-v4";
 
 const ARCHIVOS = [
   "./",
   "./index.html",
   "./manifest.json",
-  "./icon.svg"
+  "./icon.svg",
+  "./porciones.js"
 ];
 
 self.addEventListener("install", event => {
