@@ -1,0 +1,401 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#145c45">
+<link rel="manifest" href="manifest.json">
+<title>Sinergia Nutricional</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eff5f1;color:#18382b;font-family:system-ui,sans-serif}
+header{background:#145c45;color:white;padding:24px;text-align:center}
+h1{font-size:25px;margin:0}
+h2{font-size:19px}
+main{max-width:700px;margin:auto;padding:12px}
+section{background:white;padding:16px;border-radius:15px;margin-bottom:14px}
+input,select,button{font:inherit;width:100%;padding:12px;margin:6px 0;border:1px solid #ccd8d0;border-radius:8px}
+button{background:#145c45;color:white;border:0;font-weight:bold}
+progress{width:100%;height:12px;accent-color:#29966b}
+small{color:#62756a}
+.item{border-bottom:1px solid #ddd;padding:10px 0}
+.danger{background:#a33c3c}
+summary{font-weight:bold;cursor:pointer;padding:8px 0}
+</style>
+</head>
+<body>
+<header>
+<h1>Sinergia Nutricional</h1>
+<p>Tu alimentación, molécula a molécula</p>
+</header>
+<main>
+
+<section>
+<h2>Perfil nutricional</h2>
+<label>Sexo de referencia</label>
+<select id="sexo">
+<option value="m">Masculino</option>
+<option value="f">Femenino</option>
+</select>
+<label>Edad (años)</label>
+<input id="edad" type="number" value="25" min="19" max="100">
+<label>Peso (kg)</label>
+<input id="peso" type="number" value="70">
+<label>Estatura (cm)</label>
+<input id="altura" type="number" value="170">
+<label>Actividad física</label>
+<select id="actividad">
+<option value="1.2">Sedentaria</option>
+<option value="1.375">Ligera</option>
+<option value="1.55">Moderada</option>
+<option value="1.725">Alta</option>
+<option value="1.9">Muy alta</option>
+</select>
+<label>Objetivo</label>
+<select id="objetivo">
+<option value="-300">Bajar de peso</option>
+<option value="0" selected>Mantenimiento</option>
+<option value="300">Subir de peso</option>
+</select>
+<button onclick="render()">Calcular requerimientos</button>
+<div id="metabolismo"></div>
+<small>Estimación para adultos no gestantes. Fórmula Mifflin-St Jeor.</small>
+</section>
+
+<section>
+<h2>Registrar alimentos</h2>
+<label>Fecha</label>
+<input type="date" id="fecha">
+<select id="comida">
+<option>Desayuno</option>
+<option>Almuerzo</option>
+<option>Cena</option>
+<option>Snack</option>
+</select>
+<input id="consulta" placeholder="Ejemplo: huevo, palta, arroz">
+<button onclick="buscar()">Buscar alimentos</button>
+<div id="estado"></div>
+<select id="resultados"></select>
+<label>Cantidad comestible (gramos)</label>
+<input id="gramos" type="number" value="100" min="0.1" step="any">
+<button onclick="agregar()">Registrar alimento</button>
+<small>La búsqueda USDA funciona mejor en inglés.</small>
+</section>
+
+<section>
+<h2>Consumo diario</h2>
+<div id="macros"></div>
+<details open>
+<summary>Vitaminas</summary>
+<div id="vitaminas"></div>
+</details>
+<details open>
+<summary>Minerales</summary>
+<div id="minerales"></div>
+</details>
+<small>Los datos desconocidos no equivalen a cero. Las referencias son orientativas y no representan límites de toxicidad.</small>
+</section>
+
+<section>
+<h2>Alimentos registrados</h2>
+<div id="lista"></div>
+</section>
+
+<section>
+<h2>Compuestos bioactivos</h2>
+<div id="bio"></div>
+<small>Información complementaria cuando esté disponible.</small>
+</section>
+
+<section>
+<details>
+<summary>Configuración de base de datos</summary>
+<p>USDA FoodData Central</p>
+<input id="clave" type="password" placeholder="Clave API personal">
+<button onclick="guardarClave()">Guardar clave</button>
+<a href="https://fdc.nal.usda.gov/api-key-signup.html" target="_blank">Obtener clave gratuita</a>
+<p><small>Sin clave personal se utiliza DEMO_KEY, con límites de consultas.</small></p>
+</details>
+<button onclick="exportar()">Exportar historial CSV</button>
+</section>
+
+</main>
+<script>
+const $=id=>document.getElementById(id);
+
+const nutrientes=[
+[1008,"Energía","kcal","macro"],
+[1003,"Proteínas","g","macro"],
+[1005,"Carbohidratos","g","macro"],
+[1004,"Grasas","g","macro"],
+[1079,"Fibra","g","macro"],
+[1106,"Vitamina A","µg","vit"],
+[1162,"Vitamina C","mg","vit"],
+[1114,"Vitamina D","µg","vit"],
+[1109,"Vitamina E","mg","vit"],
+[1185,"Vitamina K","µg","vit"],
+[1165,"Vitamina B1","mg","vit"],
+[1166,"Vitamina B2","mg","vit"],
+[1167,"Vitamina B3","mg","vit"],
+[1170,"Vitamina B5","mg","vit"],
+[1175,"Vitamina B6","mg","vit"],
+[1177,"Folato DFE","µg","vit"],
+[1178,"Vitamina B12","µg","vit"],
+[1087,"Calcio","mg","min"],
+[1089,"Hierro","mg","min"],
+[1090,"Magnesio","mg","min"],
+[1091,"Fósforo","mg","min"],
+[1092,"Potasio","mg","min"],
+[1093,"Sodio","mg","min"],
+[1095,"Zinc","mg","min"],
+[1098,"Cobre","mg","min"],
+[1101,"Manganeso","mg","min"],
+[1103,"Selenio","µg","min"]
+];
+
+function leer(k,def){
+try{return JSON.parse(localStorage.getItem(k))??def}
+catch(e){return def}
+}
+
+let datos=leer("sn_historial_v3",{});
+let perfil=leer("sn_perfil_v3",{});
+let encontrados=[];
+let cache=leer("sn_alimentos_v3",[]);
+
+const hoy=new Date();
+$("fecha").value=hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0")+"-"+String(hoy.getDate()).padStart(2,"0");
+
+const campos=["sexo","edad","peso","altura","actividad","objetivo"];
+campos.forEach(k=>{
+if(perfil[k]!==undefined)$(k).value=perfil[k];
+$(k).onchange=render;
+});
+
+$("clave").value=leer("sn_clave","");
+
+function guardar(){
+campos.forEach(k=>perfil[k]=$(k).value);
+try{
+localStorage.setItem("sn_historial_v3",JSON.stringify(datos));
+localStorage.setItem("sn_perfil_v3",JSON.stringify(perfil));
+localStorage.setItem("sn_alimentos_v3",JSON.stringify(cache));
+}catch(e){alert("No se pudo guardar localmente")}
+}
+
+function guardarClave(){
+localStorage.setItem("sn_clave",JSON.stringify($("clave").value.trim()));
+alert("Clave guardada en este navegador");
+}
+
+const traducciones={
+"huevo":"egg",
+"palta":"avocado",
+"aguacate":"avocado",
+"atun":"tuna",
+"cafe":"coffee",
+"arroz":"rice",
+"pollo":"chicken",
+"pavo":"turkey",
+"avena":"oats",
+"leche":"milk",
+"platano":"banana",
+"manzana":"apple",
+"papa":"potato",
+"camote":"sweet potato",
+"quinua":"quinoa",
+"lentejas":"lentils",
+"brocoli":"broccoli",
+"zanahoria":"carrot",
+"tomate":"tomato",
+"pan":"bread",
+"salmon":"salmon",
+"naranja":"orange",
+"carne":"beef",
+"cerdo":"pork",
+"fresa":"strawberry"
+};
+
+function normalizar(s){
+return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+function mostrarResultados(){
+$("resultados").innerHTML="";
+encontrados.forEach((a,i)=>{
+const o=document.createElement("option");
+o.value=i;
+o.textContent=a.nombre+" · "+a.fuente;
+$("resultados").appendChild(o);
+});
+}
+
+async function buscar(){
+const q=$("consulta").value.trim();
+if(!q)return;
+const ingles=normalizar(q).split(" ").map(p=>traducciones[p]||p).join(" ");
+encontrados=cache.filter(a=>normalizar(a.nombre+" "+(a.alias||"")).includes(normalizar(q))||normalizar(a.nombre).includes(ingles));
+mostrarResultados();
+$("estado").textContent="Buscando en USDA...";
+try{
+const key=$("clave").value.trim()||"DEMO_KEY";
+const url="https://api.nal.usda.gov/fdc/v1/foods/search?api_key="+encodeURIComponent(key)+"&query="+encodeURIComponent(ingles)+"&pageSize=25&dataType=Foundation,SR%20Legacy";
+const res=await fetch(url);
+if(!res.ok)throw Error("HTTP "+res.status);
+const json=await res.json();
+(json.foods||[]).forEach(f=>{
+const valores={};
+(f.foodNutrients||[]).forEach(n=>{
+if(typeof n.value==="number")valores[n.nutrientId]=n.value;
+});
+if(valores[1008]===undefined){
+if(valores[2047]!==undefined)valores[1008]=valores[2047];
+else if(valores[2048]!==undefined)valores[1008]=valores[2048];
+}
+const a={id:f.fdcId,nombre:f.description,alias:q,fuente:"USDA",valores};
+if(!encontrados.some(x=>x.id===a.id))encontrados.push(a);
+});
+$("estado").textContent=encontrados.length+" resultados";
+}catch(e){
+$("estado").textContent="Consulta no disponible. Revisa internet o la clave API. Puedes usar alimentos guardados.";
+}
+mostrarResultados();
+}
+
+function registro(){
+const f=$("fecha").value;
+if(!datos[f])datos[f]=[];
+return datos[f];
+}
+
+function agregar(){
+const a=encontrados[$("resultados").value];
+const g=Number($("gramos").value);
+if(!a||!Number.isFinite(g)||g<=0){
+alert("Selecciona un alimento y una cantidad válida");
+return;
+}
+registro().push({alimento:a,g,comida:$("comida").value});
+if(!cache.some(x=>x.id===a.id))cache.push(a);
+guardar();
+render();
+}
+
+function metas(){
+const m=$("sexo").value==="m";
+const e=Number($("edad").value);
+const p=Number($("peso").value);
+const h=Number($("altura").value);
+if(e<19||e>100||p<=0||h<=0)return null;
+const basal=10*p+6.25*h-5*e+(m?5:-161);
+const gasto=basal*Number($("actividad").value);
+const kcal=gasto+Number($("objetivo").value);
+if(kcal<=0)return null;
+const prot=p*1.6;
+const grasa=kcal*.30/9;
+$("metabolismo").textContent="Metabolismo basal: "+Math.round(basal)+" kcal | Mantenimiento: "+Math.round(gasto)+" kcal";
+return {
+1008:kcal,1003:prot,1005:Math.max(0,(kcal-prot*4-grasa*9)/4),
+1004:grasa,1079:e>50?(m?30:21):(m?38:25),
+1106:m?900:700,1162:m?90:75,1114:e>70?20:15,
+1109:15,1185:m?120:90,1165:m?1.2:1.1,
+1166:m?1.3:1.1,1167:m?16:14,1170:5,
+1175:e>50?(m?1.7:1.5):1.3,1177:400,1178:2.4,
+1087:e>70||(!m&&e>50)?1200:1000,
+1089:!m&&e<=50?18:8,
+1090:m?(e<=30?400:420):(e<=30?310:320),
+1091:700,1092:m?3400:2600,1093:1500,
+1095:m?11:8,1098:.9,1101:m?2.3:1.8,1103:55
+};
+}
+
+function render(){
+const r=registro();
+const meta=metas();
+if(!meta){
+$("metabolismo").textContent="Revisa los datos de tu perfil";
+return;
+}
+const totales={};
+const conocidos={};
+nutrientes.forEach(n=>{
+totales[n[0]]=0;
+conocidos[n[0]]=0;
+});
+r.forEach(e=>{
+nutrientes.forEach(n=>{
+const id=n[0];
+const v=e.alimento.valores[id];
+if(typeof v==="number"){
+totales[id]+=v*e.g/100;
+conocidos[id]++;
+}
+});
+});
+
+["macros","vitaminas","minerales"].forEach(k=>$(k).innerHTML="");
+
+nutrientes.forEach(n=>{
+const [id,nombre,unidad,tipo]=n;
+const destino=tipo==="macro"?"macros":tipo==="vit"?"vitaminas":"minerales";
+const t=totales[id];
+const objetivo=meta[id];
+const parcial=conocidos[id]<r.length;
+const sinDatos=r.length>0&&conocidos[id]===0;
+const div=document.createElement("div");
+div.style.margin="12px 0";
+div.innerHTML="<b>"+nombre+"</b><br>"+
+(sinDatos?"Sin datos":t.toFixed(2)+" / "+objetivo.toFixed(1)+" "+unidad)+
+(sinDatos?"":"<progress max='"+Math.max(.01,objetivo)+"' value='"+t+"'></progress>")+
+"<small>"+(parcial?"Datos incompletos":t>=objetivo?"Referencia alcanzada":"Restan "+(objetivo-t).toFixed(2)+" "+unidad)+"</small>";
+$(destino).appendChild(div);
+});
+
+$("lista").innerHTML="";
+r.forEach((e,i)=>{
+const div=document.createElement("div");
+div.className="item";
+const p=document.createElement("p");
+p.textContent=e.alimento.nombre+" · "+e.g+" g · "+e.comida+" · "+e.alimento.fuente;
+div.appendChild(p);
+const b=document.createElement("button");
+b.className="danger";
+b.textContent="Eliminar";
+b.onclick=()=>{r.splice(i,1);render()};
+div.appendChild(b);
+$("lista").appendChild(div);
+});
+if(!r.length)$("lista").textContent="Sin alimentos registrados";
+$("bio").textContent="Sin información bioactiva integrada por ahora.";
+guardar();
+}
+
+function exportar(){
+const filas=[["Fecha","Comida","Alimento","Gramos","Fuente",...nutrientes.map(n=>n[1]+" ("+n[2]+")")]];
+Object.keys(datos).sort().forEach(f=>{
+datos[f].forEach(e=>{
+filas.push([f,e.comida,e.alimento.nombre,e.g,e.alimento.fuente,...nutrientes.map(n=>{
+const v=e.alimento.valores[n[0]];
+return typeof v==="number"?(v*e.g/100).toFixed(3):"";
+})]);
+});
+});
+const csv=filas.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(";")).join("\n");
+const url=URL.createObjectURL(new Blob(["\uFEFF"+csv],{type:"text/csv;charset=utf-8"}));
+const a=document.createElement("a");
+a.href=url;
+a.download="Sinergia_Nutricional.csv";
+a.click();
+setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+$("fecha").onchange=render;
+render();
+if("serviceWorker" in navigator){
+navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+</script>
+</body>
+  </html>
+  
