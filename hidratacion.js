@@ -1,6 +1,6 @@
 
 (function () {
-  const ID_AGUA = 1002;
+  const ID_AGUA = 1051;
   const CLAVE_META = "sn_meta_agua_v5";
 
   const panel = document.createElement("section");
@@ -128,7 +128,9 @@
     let incompletos = 0;
 
     registro().forEach(e => {
-      const v = e.alimento.valores?.[ID_AGUA];
+      const v = e.alimento.id === "sn-agua-natural"
+  ? 100
+  : e.alimento.valores?.[ID_AGUA];
 
       if (typeof v === "number" &&
           Number.isFinite(v) && v >= 0) {
@@ -237,7 +239,7 @@
       nombre: "Agua natural",
       fuente: "Registro local",
       valores: {
-        1002: 100,
+        1051: 100,
         1008: 0,
         1003: 0,
         1004: 0,
